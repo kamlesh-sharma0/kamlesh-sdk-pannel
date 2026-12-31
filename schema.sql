@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS client_sessions (
 );
 CREATE TABLE IF NOT EXISTS panel_settings (
   id INT PRIMARY KEY,
-  app_name VARCHAR(128) DEFAULT 'Parallax Box',
+  app_name VARCHAR(128) DEFAULT 'KAMLESHMODZZ',
   version VARCHAR(32) DEFAULT '1.0.0',
   maintenance SMALLINT DEFAULT 0,
   maintenance_msg TEXT,

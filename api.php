@@ -59,7 +59,7 @@ function apply_key_input(array $in, array $old = []): array {
 }
 
 /* ---------------- health ---------------- */
-if ($path === 'health') out(['ok' => true, 'service' => 'Parallax Box Panel', 'version' => APP_VERSION, 'time' => date('c')]);
+if ($path === 'health') out(['ok' => true, 'service' => 'KAMLESHMODZZ Panel', 'version' => APP_VERSION, 'time' => date('c')]);
 
 /* ---------------- admin login ---------------- */
 if ($path === 'admin/login' && $method === 'POST') {
@@ -271,7 +271,7 @@ if ($path === 'admin/broadcast-notice' && $method === 'POST') {
     require_auth(); save_settings(['broadcast_notice' => s($d['notice'] ?? ''), 'broadcast_notice_id' => i($d['id'] ?? 0)]); out(['ok' => true]);
 }
 if ($path === 'admin/telegram-test' && $method === 'POST') {
-    require_auth(); telegram('🟢 <b>Parallax Box Panel</b> Telegram alert test OK.'); out(['ok' => true]);
+    require_auth(); telegram('🟢 <b>KAMLESHMODZZ Panel</b> Telegram alert test OK.'); out(['ok' => true]);
 }
 
 /* ---------------- game offsets ---------------- */
@@ -417,7 +417,7 @@ if ($path === 'telemetry/crash' && $method === 'POST') {
         s($d['user_key'] ?? null) ?: null, s($d['client_username'] ?? null) ?: null, s($d['stacktrace'] ?? ''), s($d['device_id'] ?? null) ?: null,
     ]);
     $id = (int)db()->lastInsertId();
-    telegram('🔴 <b>Parallax Box Crash #' . $id . '</b> — ' . htmlspecialchars(s($d['crash_type'] ?? 'Unknown')));
+    telegram('🔴 <b>KAMLESHMODZZ Crash #' . $id . '</b> — ' . htmlspecialchars(s($d['crash_type'] ?? 'Unknown')));
     out(['ok' => true, 'id' => $id]);
 }
 if ($path === 'telemetry/anogs-offsets' && $method === 'POST') {

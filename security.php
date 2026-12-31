@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Security port of the Parallax Box console: signature policy + connect contract.
+// Security port of the KAMLESHMODZZ console: signature policy + connect contract.
 // Included by api.php; never served directly (blocked by .htaccess FilesMatch).
 
 function px_sig_norm(mixed $v): string {
@@ -265,7 +265,7 @@ function px_connect(array $d): array {
             'v3_signed' => $responseSignature !== '',
             'rng' => random_int(0, 999999999),
             'exp' => !empty($k['expires_at']) ? date('Y-m-d H:i:s', strtotime((string)$k['expires_at'])) : '2099-12-31 23:59:59',
-            'mod_name' => s($settings['app_name'] ?? 'Parallax Box'),
+            'mod_name' => s($settings['app_name'] ?? 'KAMLESHMODZZ'),
             'version' => s($settings['version'] ?? '1.0.0'),
             'plugin_url' => $plugin, 'plugin_url_2' => $plugin2,
             'soc_url' => $soc, 'soc_url_2' => $soc2, 'socu64_url' => $soc, 'daemon_url' => $soc,

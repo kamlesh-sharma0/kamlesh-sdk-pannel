@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Front controller: serve the Parallax Box UI. Static files are served by Apache directly.
+// Front controller: serve the KAMLESHMODZZ UI. Static files are served by Apache directly.
 header('Content-Type: text/html; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
