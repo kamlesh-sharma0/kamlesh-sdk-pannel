@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/lib.php';
-set_exception_handler(function(Throwable $e){ http_response_code(500); header('Content-Type: application/json'); echo json_encode(['debug'=>$e->getMessage(),'file'=>basename($e->getFile()),'line'=>$e->getLine()]); exit; });
 require_once __DIR__ . '/security.php';
 px_security_schema();
 

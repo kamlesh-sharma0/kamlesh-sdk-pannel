@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/config.php';
 
 // Ultra hardening: never leak stack traces / SQL to the client.
-ini_set('display_errors', '1');
+ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 error_reporting(E_ALL);
 
@@ -109,8 +109,7 @@ function new_token(string $kind, int $id): string {
     $t = bin2hex(random_bytes(32));
     $table = $kind === 'admin' ? 'admin_sessions' : 'client_sessions';
     $col = $kind === 'admin' ? 'admin_id' : 'client_id';
-    $p = db()->prepare("INSERT INTO $table (token, $col, expires_at) VALUES (?,?,DATE_ADD(NOW(), INTERVAL " . TOKEN_TTL . " SECOND))");
-    $p->execute([$t, $id]);
+    q("INSERT INTO $table (token, $col, expires_at) VALUES (?,?,DATE_ADD(NOW(), INTERVAL " . TOKEN_TTL . " SECOND))", [$t, $id]);
     return $t;
 }
 
