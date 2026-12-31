@@ -78,7 +78,8 @@ function body(): array {
     if ($raw === false || $raw === '') return $cached = [];
     if (str_starts_with($raw, '[')) return $cached = ['items' => json_decode($raw, true) ?: []];
     $d = json_decode($raw, true);
-    return $cached = (is_array($d) ? $d : []);
+    if (is_array($d)) return $cached = $d;
+    return $cached = (is_array($_POST) ? $_POST : []);
 }
 
 function s(mixed $v): string { return is_scalar($v) ? (string)$v : ''; }
