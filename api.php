@@ -486,6 +486,56 @@ if ($path === 'device/use' && $method === 'POST') {
     out(['ok' => true, 'devices' => $n, 'max_loaders' => $max]);
 }
 
+/* ---------------- BLACK-OPNE / MetaSDK activate.php ---------------- */
+if (in_array($path, ['activate.php', 'public/activate.php'], true) && $method === 'POST') {
+    $st = settings();
+    $features = [
+        'toggle_expiry' => 1,
+        'feature1' => 1,
+        'feature2' => 1,
+    ];
+    $mode = (string) ($st['server_mode'] ?? 'online');
+    if (b($st['maintenance'] ?? 0)) {
+        out(['status' => 'failed', 'server_mode' => 'maintenance', 'reason' => (string)($st['maintenance_msg'] ?: 'Server under maintenance')] + $features);
+    }
+    if (b($st['emergency_safe_mode'] ?? 0)) {
+        out(['status' => 'failed', 'server_mode' => 'offline', 'reason' => (string)($st['emergency_safe_msg'] ?: 'Server offline')] + $features);
+    }
+    if (b($st['license_keys_enabled'] ?? 1) === 0) {
+        out(['status' => 'failed', 'reason' => 'All keys are disabled by admin'] + $features);
+    }
+    $key = strtoupper(trim(s($d['user_key'] ?? $d['key'] ?? $d['userkey'] ?? '')));
+    $did = trim(s($d['device_id'] ?? $d['serial'] ?? $d['device'] ?? ''));
+    $pkg = trim(s($d['package_name'] ?? $d['pkg'] ?? ''));
+    if ($key === '') out(['status' => 'failed', 'reason' => 'User key required'] + $features);
+    $k = one('SELECT * FROM license_keys WHERE user_key=?', [$key]);
+    if (!$k) out(['status' => 'failed', 'reason' => 'Invalid key'] + $features);
+    if (!in_array(strtolower(s($k['status'] ?? 'active')), ['active', ''], true)) {
+        out(['status' => 'failed', 'reason' => 'Key ' . s($k['status'])] + $features);
+    }
+    $exp = $k['expires_at'] ? date('Y-m-d H:i:s', strtotime((string)$k['expires_at'])) : '';
+    if ($exp !== '' && strtotime($exp) < time()) {
+        exec_sql("UPDATE license_keys SET status='expired' WHERE id=?", [i($k['id'])]);
+        out(['status' => 'failed', 'reason' => 'KEY EXPIRED', 'expiry' => $exp] + $features);
+    }
+    if ($did !== '') {
+        $known = one('SELECT 1 FROM sdk_devices WHERE user_key=? AND device_id=? LIMIT 1', [$key, $did]);
+        $max = i($k['max_loaders'], 1);
+        if ($max > 0 && !$known) {
+            $n = (int)one('SELECT COUNT(*) c FROM sdk_devices WHERE user_key=?', [$key])['c'];
+            if ($n >= $max) out(['status' => 'failed', 'reason' => 'Device limit reached'] + $features);
+        }
+        exec_sql('INSERT INTO sdk_devices (user_key,device_id,package_name,last_seen) VALUES (?,?,?,NOW()) '
+            . 'ON CONFLICT (user_key, device_id) DO UPDATE SET last_seen=NOW(), package_name=EXCLUDED.package_name',
+            [$key, $did, $pkg]);
+        $devCount = (int)one('SELECT COUNT(*) c FROM sdk_devices WHERE user_key=?', [$key])['c'];
+        exec_sql('UPDATE license_keys SET unique_devices=?, first_used_at=COALESCE(first_used_at,NOW()), device_id=COALESCE(device_id,?) WHERE id=?',
+            [$devCount, $did, i($k['id'])]);
+    }
+    log_event('sdk.activate', $key . ' | ' . $did . ' | ' . $pkg);
+    out(['status' => 'success', 'message' => '✅ Sdk Activated Successfully', 'expiry' => $exp, 'product_tag' => s($k['product_tag'] ?? '')] + $features);
+}
+
 /* ---------------- SDK connect + per-key APK signature policy ---------------- */
 if (in_array($path, ['connect', 'public/connect'], true)) out(px_connect($d));
 
