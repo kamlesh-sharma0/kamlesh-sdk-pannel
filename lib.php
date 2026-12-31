@@ -41,11 +41,11 @@ function db(): PDO {
 /** Translate the small set of MySQL-isms used by this package to PostgreSQL. */
 function pg_sql(string $sql): string
 {
-    $sql = preg_replace('/DATE_ADD\(\s*COALESCE\(([^,]+),\s*NOW\(\)\)\s*,\s*INTERVAL\s+(\?|\d+)\s+DAY\s*\)/i', '(COALESCE($1, NOW()) + ($2 * INTERVAL \'1 day\'))', $sql) ?? $sql;
-    $sql = preg_replace('/DATE_ADD\(\s*NOW\(\)\s*,\s*INTERVAL\s+(\?|\d+)\s+DAY\s*\)/i', "(NOW() + ($1 * INTERVAL '1 day'))", $sql) ?? $sql;
-    $sql = preg_replace('/DATE_ADD\(\s*NOW\(\)\s*,\s*INTERVAL\s+(\?|\d+)\s+SECOND\s*\)/i', "(NOW() + ($1 * INTERVAL '1 second'))", $sql) ?? $sql;
-    $sql = preg_replace('/DATE_SUB\(\s*NOW\(\)\s*,\s*INTERVAL\s+(\?|\d+)\s+DAY\s*\)/i', "(NOW() - ($1 * INTERVAL '1 day'))", $sql) ?? $sql;
-    $sql = preg_replace('/DATE_SUB\(\s*NOW\(\)\s*,\s*INTERVAL\s+(\?|\d+)\s+SECOND\s*\)/i', "(NOW() - ($1 * INTERVAL '1 second'))", $sql) ?? $sql;
+    $sql = preg_replace('/DATE_ADD\(\s*COALESCE\(([^,]+),\s*NOW\(\)\)\s*,\s*INTERVAL\s+(\?|\d+)\s+DAY\s*\)/i', '(COALESCE($1, NOW()) + make_interval(days => $2::int))', $sql) ?? $sql;
+    $sql = preg_replace('/DATE_ADD\(\s*NOW\(\)\s*,\s*INTERVAL\s+(\?|\d+)\s+DAY\s*\)/i', '(NOW() + make_interval(days => $1::int))', $sql) ?? $sql;
+    $sql = preg_replace('/DATE_ADD\(\s*NOW\(\)\s*,\s*INTERVAL\s+(\?|\d+)\s+SECOND\s*\)/i', '(NOW() + make_interval(secs => $1::int))', $sql) ?? $sql;
+    $sql = preg_replace('/DATE_SUB\(\s*NOW\(\)\s*,\s*INTERVAL\s+(\?|\d+)\s+DAY\s*\)/i', '(NOW() - make_interval(days => $1::int))', $sql) ?? $sql;
+    $sql = preg_replace('/DATE_SUB\(\s*NOW\(\)\s*,\s*INTERVAL\s+(\?|\d+)\s+SECOND\s*\)/i', '(NOW() - make_interval(secs => $1::int))', $sql) ?? $sql;
     $sql = preg_replace('/ON DUPLICATE KEY UPDATE last_seen=NOW\(\),\s*package_name=VALUES\(package_name\)/i',
         'ON CONFLICT (user_key, device_id) DO UPDATE SET last_seen=NOW(), package_name=EXCLUDED.package_name', $sql) ?? $sql;
     $sql = str_ireplace('IFNULL(', 'COALESCE(', $sql);
