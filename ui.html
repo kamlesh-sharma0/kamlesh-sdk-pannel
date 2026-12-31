@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Parallax Box — Security Console</title>
+<style>
+  :root{
+    --bg:#060A07;--surface:#0C140E;--card:#101B13;--elev:#16251A;--elev2:#1B2E20;
+    --border:rgba(163,255,60,.15);--border2:rgba(163,255,60,.3);
+    --text:#F1FFE9;--text2:#A7BCA1;--muted:#6E846A;
+    --accent:#B7FF00;--accent2:#5FE07A;--warn:#F5C542;--danger:#FF5B5B;--info:#59C8FF;
+    --r:16px;--rs:11px;--ease:cubic-bezier(.22,1,.36,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--text);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+  body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:radial-gradient(760px 380px at 8% -8%,rgba(183,255,0,.11),transparent 62%),
+               radial-gradient(620px 340px at 96% 4%,rgba(95,224,122,.07),transparent 60%),
+               linear-gradient(rgba(183,255,0,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(183,255,0,.025) 1px,transparent 1px);
+    background-size:auto,auto,44px 44px,44px 44px}
+  button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+  .hidden{display:none!important}.mono{font-family:ui-monospace,'JetBrains Mono',monospace}
+  .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .auth{width:100%;max-width:390px;background:linear-gradient(160deg,var(--surface),var(--card));border:1px solid var(--border);border-radius:20px;padding:30px;box-shadow:0 24px 70px rgba(0,0,0,.6);animation:in .4s var(--ease) both;position:relative;overflow:hidden}
+  .auth::before{content:'';position:absolute;top:0;left:12%;right:12%;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:sweep 5s ease-in-out infinite}
+  .pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:rgba(183,255,0,.1);border:1px solid var(--border);color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+  .pill.danger{color:var(--danger);background:rgba(255,91,91,.12);border-color:rgba(255,91,91,.3)}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);animation:pulse 2.6s ease-in-out infinite}
+  .auth h1{font-size:24px;margin:18px 0 4px;font-weight:800;letter-spacing:-.02em}.auth p{color:var(--muted);font-size:13px;margin-bottom:24px}
+  label{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .field{margin-bottom:14px}
+  input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:11px 13px;outline:none;transition:border-color .18s,box-shadow .18s}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(183,255,0,.13)}
+  textarea{resize:vertical;min-height:70px;font-family:ui-monospace,monospace;font-size:12px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 15px;border-radius:var(--rs);background:linear-gradient(135deg,var(--accent),#6FA50D);color:#08120A;font-weight:800;font-size:11px;letter-spacing:.05em;text-transform:uppercase;transition:transform .14s var(--ease),box-shadow .16s,filter .16s;box-shadow:0 5px 16px rgba(183,255,0,.18);white-space:nowrap}
+  .btn:hover{transform:translate3d(0,-1px,0);box-shadow:0 8px 22px rgba(183,255,0,.28)}.btn:active{transform:scale(.97)}
+  .btn.sec{background:var(--elev);color:var(--text);border:1px solid var(--border);box-shadow:none}
+  .btn.danger{background:rgba(255,91,91,.14);color:var(--danger);border:1px solid rgba(255,91,91,.35);box-shadow:none}
+  .btn.warn{background:rgba(245,197,66,.14);color:var(--warn);border:1px solid rgba(245,197,66,.3);box-shadow:none}
+  .btn.info{background:rgba(89,200,255,.13);color:var(--info);border:1px solid rgba(89,200,255,.3);box-shadow:none}
+  .btn.sm{padding:7px 10px;font-size:10px}.btn.full{width:100%;margin-top:6px}.btn:disabled{opacity:.5;pointer-events:none}
+  .shell{display:none;min-height:100vh}
+  .sidebar{position:fixed;inset:0 auto 0 0;width:232px;background:linear-gradient(180deg,var(--surface),#091009);border-right:1px solid var(--border);padding:16px 12px;display:flex;flex-direction:column;z-index:30;transition:transform .26s var(--ease)}
+  .logo{display:flex;align-items:center;gap:10px;padding:6px 8px 16px;border-bottom:1px solid var(--border);margin-bottom:12px}
+  .logo i{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--accent),#4FA20D);color:#08120A;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;box-shadow:0 5px 18px rgba(183,255,0,.25)}
+  .logo strong{display:block;font-size:14px;letter-spacing:.02em}.logo span{font-size:10px;color:var(--accent2);letter-spacing:.1em;text-transform:uppercase}
+  .nav{display:flex;flex-direction:column;gap:3px}
+  .nav .grp{font-size:9px;font-weight:800;letter-spacing:.14em;color:var(--muted);padding:14px 12px 5px;text-transform:uppercase}
+  .nav button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--rs);color:var(--text2);font-weight:700;font-size:13px;text-align:left;transition:background .15s,color .15s;width:100%}
+  .nav button:hover{background:var(--card);color:var(--text)}.nav button.active{background:rgba(183,255,0,.13);color:var(--accent)}
+  .nav button .ic{width:16px;height:16px;flex:none;opacity:.9}
+  .foot{margin-top:auto;padding:12px 8px;border-top:1px solid var(--border);color:var(--muted);font-size:11px}
+  .main{margin-left:232px;display:flex;flex-direction:column;min-width:0}
+  .top{position:sticky;top:0;z-index:20;min-height:60px;background:rgba(12,20,14,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:8px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .top strong{font-size:15px}.top small{display:block;color:var(--muted);font-size:11px}
+  .menu{display:none;padding:7px;border:1px solid var(--border);border-radius:9px}
+  .quick{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+  .content{padding:20px;max-width:1280px;width:100%;margin:0 auto}
+  .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:linear-gradient(150deg,var(--card),var(--surface));border:1px solid var(--border);border-radius:var(--r);padding:15px;animation:in .35s var(--ease) both;transition:transform .15s,border-color .15s;position:relative;overflow:hidden}
+  .kpi:hover{transform:translate3d(0,-2px,0);border-color:var(--border2)}
+  .kpi:nth-child(2){animation-delay:.04s}.kpi:nth-child(3){animation-delay:.08s}.kpi:nth-child(4){animation-delay:.12s}.kpi:nth-child(5){animation-delay:.16s}
+  .kpi span{font-size:10px;font-weight:800;letter-spacing:.09em;color:var(--muted);text-transform:uppercase}
+  .kpi b{display:block;font-size:26px;margin-top:5px;background:linear-gradient(135deg,var(--text),var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .card{background:linear-gradient(155deg,var(--card),var(--surface));border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:16px;animation:in .32s var(--ease) both}
+  .card.glow{border-color:var(--border2);box-shadow:0 0 0 1px rgba(183,255,0,.05) inset,0 16px 40px rgba(0,0,0,.25)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  h2{font-size:15px;font-weight:800;letter-spacing:-.01em}.sub{font-size:12px;color:var(--muted)}
+  .tw{overflow-x:auto;border:1px solid var(--border);border-radius:var(--rs)}
+  table{width:100%;border-collapse:collapse;min-width:520px;font-size:13px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+  td:first-child{white-space:nowrap}
+  th{background:var(--elev);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;position:sticky;top:0}
+  tr:last-child td{border-bottom:0}tr:hover td{background:rgba(183,255,0,.035)}
+  .key-pill{font-family:ui-monospace,monospace;color:var(--accent);background:rgba(183,255,0,.08);border:1px solid var(--border);padding:4px 8px;border-radius:7px}
+  .tag{display:inline-block;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(95,224,122,.14);color:var(--accent2)}
+  .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .act{padding:5px 9px;border-radius:7px;border:1px solid var(--border);background:var(--elev);color:var(--text2);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;transition:transform .14s,border-color .14s}
+  .act:hover{transform:translate3d(0,-1px,0);border-color:var(--accent);color:var(--text)}
+  .act.warn{color:var(--warn)}.act.danger{color:var(--danger)}.act.info{color:var(--info)}
+  .pkg-cell{font-size:11px;color:var(--text2);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;text-transform:uppercase;background:rgba(95,224,122,.14);color:var(--accent2)}
+  .badge.off{background:rgba(255,91,91,.14);color:var(--danger)}
+  .badge.warn{background:rgba(245,197,66,.14);color:var(--warn)}
+  .badge.info{background:rgba(89,200,255,.14);color:var(--info)}
+  .search{max-width:260px}
+  .modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.78);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px}
+  .modal-backdrop.open{display:flex}
+  .modal{width:100%;max-width:480px;max-height:90vh;overflow-y:auto;background:linear-gradient(160deg,var(--surface),var(--card));border:1px solid var(--border2);border-radius:18px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.7);animation:pop .24s var(--ease) both}
+  .modal.wide{max-width:700px}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .modal-title{font-size:16px;font-weight:800}.x{font-size:22px;color:var(--muted);padding:4px 8px}
+  .seg{display:flex;gap:8px}.seg .btn{flex:1;min-height:42px}
+  .check{display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:12px;color:var(--text2);cursor:pointer;margin-top:8px}
+  .check input{width:16px;height:16px;accent-color:var(--accent)}
+  .hint{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5}
+  .modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+  .toast{position:fixed;bottom:18px;right:18px;z-index:200;background:var(--elev);border:1px solid var(--accent);color:var(--text);padding:11px 15px;border-radius:10px;font-size:13px;display:none;box-shadow:0 12px 34px rgba(0,0,0,.5);animation:in .2s var(--ease);max-width:min(420px,90vw)}
+  .divider{height:1px;background:var(--border);margin:16px 0}
+  .chip{display:inline-block;font-family:ui-monospace,monospace;font-size:10px;padding:3px 7px;border-radius:6px;background:var(--elev);border:1px solid var(--border);color:var(--text2);margin:2px;word-break:break-all}
+  .switch{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--elev);border:1px solid var(--border);border-radius:var(--rs);margin-top:10px;justify-content:space-between;flex-wrap:wrap}
+  .switch span{font-size:12px;font-weight:700}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .shash{font-family:ui-monospace,monospace;font-size:10px;color:var(--accent2);word-break:break-all}
+  @keyframes in{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
+  @keyframes pop{from{opacity:0;transform:scale(.96) translate3d(0,8px,0)}to{opacity:1;transform:none}}
+  @keyframes sweep{0%,100%{transform:translateX(-30%);opacity:.5}50%{transform:translateX(30%);opacity:1}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:900px){.sidebar{transform:translate3d(-100%,0,0)}.sidebar.open{transform:none}.main{margin-left:0}.menu{display:inline-flex}.content{padding:14px}.top{padding:10px 12px}.grid2{grid-template-columns:1fr}}
+  @media(max-width:600px){
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:13px}
+    th,td{padding:8px 7px;font-size:12px}table{min-width:0}
+    .col-slots,.col-created{display:none}.acts{flex-wrap:nowrap;gap:4px}
+    .act{padding:4px 6px;font-size:9px;border-radius:6px}.key-pill{font-size:11px;padding:3px 6px}.pkg-cell{max-width:110px}
+    .quick .btn{font-size:9px;padding:7px 9px}
+  }
+  /* theme + motion polish */
+  body.light{--bg:#F3F6F2;--surface:#FFFFFF;--card:#FBFCFA;--elev:#EEF3EB;--elev2:#E5EDE2;
+    --border:rgba(40,80,20,.16);--border2:rgba(40,80,20,.32);--text:#12200F;--text2:#45603F;--muted:#7C8F76}
+  body.light::before{background:radial-gradient(700px 340px at 10% -5%,rgba(110,170,30,.12),transparent 65%),linear-gradient(rgba(40,80,20,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(40,80,20,.04) 1px,transparent 1px);background-size:auto,44px 44px,44px 44px}
+  body.light .key-pill{color:#3E7A00}body.light .act{background:#F1F6EC}
+  body,.card,.sidebar,.top,.kpi,.tw,.modal,.toast{transition:background-color .25s var(--ease),border-color .25s var(--ease),color .2s var(--ease)}
+  .pane-in{animation:paneIn .3s var(--ease) both}
+  @keyframes paneIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+  .skeleton{position:relative;overflow:hidden;background:var(--elev);border-radius:6px;height:14px;min-width:70px}
+  .skeleton::after{content:'';position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(183,255,0,.16),transparent);animation:shimmer 1.3s infinite}
+  @keyframes shimmer{to{transform:translateX(100%)}}
+  .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;border:1px solid var(--border);background:var(--elev);color:var(--text2);font-size:15px;transition:transform .15s,border-color .15s,color .15s}
+  .icon-btn:hover{transform:translate3d(0,-1px,0);border-color:var(--accent);color:var(--text)}
+  .fade-swap{animation:in .25s var(--ease) both}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<div id="loginView" class="wrap">
+  <div class="auth">
+    <span class="pill"><span class="dot"></span> Parallax Security Online</span>
+    <h1>Parallax Box</h1>
+    <p>Key, signature &amp; device security console</p>
+    <div class="field"><label>Username</label><input id="u" type="text" autocomplete="username" placeholder="admin username" /></div>
+    <div class="field"><label>Password</label>
+      <div style="position:relative;display:flex;align-items:center">
+        <input id="p" type="password" autocomplete="current-password" style="flex:1;padding-right:44px" />
+        <button type="button" id="togglePw" aria-label="Show password" title="Show/Hide password"
+          style="position:absolute;right:4px;background:none;border:none;color:var(--muted);cursor:pointer;line-height:0;padding:6px">
+          <svg id="pwIconEye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg id="pwIconSlash" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.67a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+    </div>
+    <button class="btn full" id="loginBtn">Sign In</button>
+    <div id="loginErr" style="color:var(--danger);font-size:12px;margin-top:10px"></div>
+  </div>
+</div>
+
+<div id="appView" class="shell">
+  <aside id="sidebar" class="sidebar">
+    <div>
+      <div class="logo"><i>PX</i><div><strong>PARALLAX</strong><span>Box Console</span></div></div>
+      <nav class="nav">
+        <div class="grp">Control</div>
+        <button class="active" data-tab="dashboard"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</button>
+        <button data-tab="keys"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9 2 2-2 2 2 2-3 3-2-2-2 2"/></svg>License Keys</button>
+        <button data-tab="generate"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Generate</button>
+        <div class="grp">Security</div>
+        <button data-tab="signatures"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>Signature Lock</button>
+        <button data-tab="audit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Audit Trail</button>
+        <div class="grp">System</div>
+        <button data-tab="settings"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21h-4v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3v-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3h4v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1H21v4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+      </nav>
+    </div>
+    <div class="foot"><button class="btn sec sm" id="logoutBtn">Sign Out</button></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="row" style="margin:0"><button class="menu" id="menuBtn">☰</button><div><strong id="crumb">Dashboard</strong><small>Parallax Box Security Console</small></div></div>
+      <div class="quick">
+        <button class="btn info sm" id="quickSigBtn">🛡 Signature Lock</button>
+        <button class="icon-btn" id="themeBtn" title="Toggle theme (T)">◐</button>
+        <span class="pill"><span class="dot"></span> ONLINE</span>
+      </div>
+    </header>
+    <main class="content">
+      <section data-pane="dashboard">
+        <div class="kpis">
+          <div class="kpi"><span>Total Keys</span><b id="sKeys">0</b></div>
+          <div class="kpi"><span>Active Keys</span><b id="sActive">0</b></div>
+          <div class="kpi"><span>Connected Devices</span><b id="sDevices">0</b></div>
+          <div class="kpi"><span>Signature Pinned</span><b id="sSig">0</b></div>
+        </div>
+        <div class="card glow">
+          <div class="row"><div><h2>Security Posture</h2><div class="sub">End-to-end state of APK signature pinning</div></div><span class="pill" id="posturePill">READY</span></div>
+          <div class="grid2">
+            <div class="switch"><span>🛡 APK signature enforcement</span><button class="btn sm" id="postureSigBtn">View policy</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row"><div><h2>Recent Keys</h2><div class="sub">Latest issued licenses</div></div><button class="btn sm" data-generate>Generate Key</button></div>
+          <div class="tw"><table><thead><tr><th>Key</th><th>Tag</th><th>Duration</th><th>Package</th><th>Status</th><th class="col-created">Created</th></tr></thead><tbody id="recentBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <section data-pane="generate" class="hidden">
+        <div class="card">
+          <div class="row"><div><h2>Generate Key</h2><div class="sub">Create a license with package binding and signature pinning.</div></div></div>
+          <div class="hint">Duration → Random/Custom → Product tag → games → optional loader packages → signature policy</div>
+          <div class="row" style="margin-top:16px"><button class="btn" id="genOpenBtn">Generate New Key</button></div>
+        </div>
+      </section>
+
+      <section data-pane="keys" class="hidden">
+        <div class="card">
+          <div class="row"><div><h2>License Keys</h2><div class="sub" id="keysCount">0 keys</div></div><div class="row" style="margin:0"><input id="search" class="search" placeholder="Search key / tag..."/><button class="btn sm" data-generate>Generate Key</button></div></div>
+          <div class="tw"><table><thead><tr><th>Key</th><th>Tag</th><th>Duration</th><th>Package</th><th class="col-slots">Slots</th><th>Status</th><th class="col-created">Created</th><th>Actions</th></tr></thead><tbody id="keysBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <section data-pane="signatures" class="hidden">
+        <div class="card glow">
+          <div class="row"><div><h2>Signature Lock Policy</h2><div class="sub">Per-key APK certificate pinning. Auto binds the first genuine signature; custom accepts only your hashes; any disables pinning.</div></div><button class="btn sm" id="refreshSigBtn">Refresh</button></div>
+          <div class="grid2">
+            <div>
+              <div class="field"><label>Default mode for new keys</label><select id="sigGlobalMode"><option value="auto">Auto-bind (recommended)</option><option value="custom">Custom SHA-256 only</option><option value="any">No signature lock</option></select></div>
+              <div class="field"><label>Global fallback hashes (comma separated SHA-256)</label><textarea id="sigGlobalHashes" placeholder="3F6AD1E4..."></textarea></div>
+              <button class="btn sm" id="saveSigGlobalBtn">Save Global Policy</button>
+            </div>
+            <div>
+              <div class="hint">Server-side policy cannot be bypassed from a patched loader. The SDK independently verifies its own signing certificate before any session is unlocked.</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row"><div><h2>Key Signature Policies</h2><div class="sub" id="sigCount">0 keys</div></div><input id="sigSearch" class="search" placeholder="Filter key / hash…"/></div>
+          <div class="tw"><table><thead><tr><th>Key</th><th>Mode</th><th>Pinned SHA-256</th><th>Last seen</th><th>Actions</th></tr></thead><tbody id="sigBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <section data-pane="audit" class="hidden">
+        <div class="card">
+          <div class="row"><div><h2>Signature Attestation Trail</h2><div class="sub">Every accepted, rejected or missing signature is recorded</div></div><button class="btn sm" id="refreshAuditBtn">Refresh</button></div>
+          <div class="tw"><table><thead><tr><th>Time</th><th>Key</th><th>Device</th><th>Signature</th><th>Verdict</th><th>Detail</th></tr></thead><tbody id="auditBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <section data-pane="settings" class="hidden">
+        <div class="card" style="border-color:var(--border2)">
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <div><h2>Master License Switch</h2><div class="sub">OFF = no key works anywhere. ON = all active keys work.</div></div>
+            <button type="button" id="masterKeyToggle" class="btn" style="min-width:90px">ON</button>
+          </div>
+          <div class="hint" id="masterKeyHint" style="margin-top:8px">Server-side kill switch — loaders cannot bypass this.</div>
+        </div>
+        <div class="card">
+          <div class="row"><div><h2>Settings</h2><div class="sub">Native crash-fix configuration</div></div></div>
+          <div class="field"><label>Crash-fix Target Package (legacy default)</label><input id="setAnPkg" placeholder="com.pubg.imobile"/><div class="hint">Used only as fallback for BGMI. Use the Per-Game table below for everything else.</div></div>
+          <div class="field"><label>Crash-fix Offsets (comma separated hex)</label><input id="setOffsets" placeholder="0x2191B0,..."/></div>
+          <div class="row" style="margin-top:14px"><button class="btn" id="saveSettingsBtn">Save Settings</button></div>
+        </div>
+        <div class="card">
+          <div class="row"><div><h2>Per-Game Offsets</h2><div class="sub">Offsets apply ONLY to the exact target game package.</div></div></div>
+          <div class="tw"><table><thead><tr><th>Game Package</th><th>Version</th><th>Build ID</th><th>Offsets</th><th>Enabled</th><th>Actions</th></tr></thead><tbody id="gameOffsetsBody"></tbody></table></div>
+          <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">
+            <input id="goPkg" placeholder="com.pubg.imobile" style="max-width:220px"/>
+            <input id="goVer" placeholder="version (default)" style="max-width:160px"/>
+            <input id="goBuild" placeholder="build id" style="max-width:140px"/>
+            <input id="goOffsets" placeholder="0x2191B0,0x302D18" style="max-width:260px"/>
+            <button class="btn" id="goSaveBtn">Save / Update</button>
+          </div>
+          <div class="hint" style="margin-top:8px">Leave Version empty = "default".</div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="genModal"><div class="modal">
+  <div class="modal-head"><div class="modal-title">Generate License Key</div><button class="x" id="closeGen">×</button></div>
+  <div class="field"><label>1. Duration</label>
+    <select id="mDur" onchange="onDur()">
+      <option value="1">1 Day</option><option value="7">7 Days</option><option value="15">15 Days</option>
+      <option value="30" selected>30 Days</option><option value="60">60 Days</option><option value="90">90 Days</option>
+      <option value="180">180 Days</option><option value="365">365 Days</option><option value="custom">Custom...</option>
+    </select>
+    <input id="mDurCustom" class="hidden" type="number" min="1" max="3650" value="30" placeholder="Days" style="margin-top:8px"/>
+  </div>
+  <div class="field"><label>2. Key Mode</label>
+    <div class="seg"><button class="btn" id="modeRandom">Random</button><button class="btn sec" id="modeCustom">Custom</button></div>
+    <input id="mCustom" class="hidden mono" placeholder="YOUR-CUSTOM-KEY" style="margin-top:8px"/>
+    <div class="hint" id="modeHint">A random key will be generated.</div>
+  </div>
+  <div class="field"><label>3. Product Tag</label><select id="mTag"><option value="FB">Featurestic Box</option><option value="MUNDO">Futuristic Mundo</option></select></div>
+  <div class="field"><label>Max Slots Quota</label><input id="mSlots" type="number" min="0" value="1"/><div class="hint">0 = unlimited</div></div>
+  <div class="field"><label>Game Package(s)</label>
+    <button type="button" id="gamePkgBtn" class="btn sec" style="width:100%;text-align:left;justify-content:space-between" aria-expanded="false"><span id="gamePkgBtnText">Select games…</span><span id="gamePkgCaret">▾</span></button>
+    <div id="gamePkgList" style="display:none;border:1px solid var(--border);border-radius:var(--rs);padding:8px;margin-top:6px;max-height:240px;overflow:auto"></div>
+    <div class="hint" id="gamePkgSelHint">Jo games tick karoge, key unhi par chalegi.</div>
+  </div>
+  <div class="field"><label>Loader Package(s) — comma separated</label><input id="mPkg" placeholder="com.dora.loader, com.tg.loader"/>
+    <label class="check"><input type="checkbox" id="mLock"/> Restrict key to these LOADER packages</label>
+  </div>
+  <div class="field"><label>4. APK Signature Lock</label><select id="mSigMode"><option value="auto">Auto-bind first signature</option><option value="custom">Custom SHA-256 only</option><option value="any">No lock</option></select>
+    <input id="mSigHashes" class="mono" placeholder="SHA-256 hashes, comma separated" style="margin-top:8px"/>
+    <div class="hint">Auto binds the genuine certificate on first connect, then rejects any repack. Custom accepts only the hashes you enter.</div>
+  </div>
+  <div class="field"><label>Note / Reference</label><input id="mNote" placeholder="Optional note"/></div>
+  <div class="modal-foot"><button class="btn sec" id="cancelGen">Cancel</button><button class="btn" id="submitGen">Generate Key</button></div>
+</div></div>
+
+<div class="modal-backdrop" id="editModal"><div class="modal">
+  <div class="modal-head"><div class="modal-title">Edit Key</div><button class="x" id="closeEdit">×</button></div>
+  <div class="field"><label>Key</label><input id="eKey" class="mono" readonly /></div>
+  <div class="field"><label>Duration (days)</label><input id="eDur" type="number" min="1" /></div>
+  <div class="field"><label>Max Slots</label><input id="eSlots" type="number" min="0" /></div>
+  <div class="field"><label>Loader Package(s)</label><input id="ePkg" placeholder="com.dora.loader, com.tg.loader"/></div>
+  <div class="field"><label>Note</label><input id="eNote" /></div>
+  <div class="modal-foot"><button class="btn sec" id="cancelEdit">Cancel</button><button class="btn" id="saveEdit">Save Changes</button></div>
+</div></div>
+
+<div class="modal-backdrop" id="successModal"><div class="modal">
+  <div class="modal-head"><div class="modal-title">Key Generated</div><button class="x" id="closeSuccess">×</button></div>
+  <div id="successBody"></div>
+  <div class="modal-foot"><button class="btn" id="doneSuccess">Done</button></div>
+</div></div>
+
+<div class="modal-backdrop" id="sigModal"><div class="modal">
+  <div class="modal-head"><div class="modal-title">Signature Lock — <span id="sigModalKey" class="mono"></span></div><button class="x" id="closeSig">×</button></div>
+  <div class="field"><label>Mode</label><select id="smMode"><option value="any">Any signature (no lock)</option><option value="auto">Auto-bind first signature</option><option value="custom">Custom SHA-256 allowlist</option></select></div>
+  <div class="field"><label>SHA-256 certificate fingerprints</label><textarea id="smHashes" placeholder="Comma separated, 64 hex chars each"></textarea><div class="hint">In auto mode leave empty to bind the next genuine connect. In custom mode add one or more approved hashes.</div></div>
+  <div class="hint" id="smLastSeen"></div>
+  <div class="modal-foot"><button class="btn sec" id="smBindBtn">Bind Live Signature</button><button class="btn sec" id="cancelSig">Cancel</button><button class="btn" id="saveSigBtn">Save Policy</button></div>
+</div></div>
+
+<div class="modal-backdrop" id="confirmModal"><div class="modal" style="max-width:400px">
+  <div class="modal-head"><div class="modal-title" id="confirmTitle">Confirm</div><button class="x" id="confirmX">×</button></div>
+  <div class="sub" id="confirmText" style="font-size:13px;line-height:1.6"></div>
+  <div class="modal-foot"><button class="btn sec" id="confirmNo">Cancel</button><button class="btn danger" id="confirmYes">Confirm</button></div>
+</div></div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+let token = localStorage.getItem('px_token') || localStorage.getItem('fb_token') || '';
+let keysCache = [];
+let sigCache = { keys: [], attestations: [] };
+let keyMode = 'random';
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shortHash = v => { const s = String(v || ''); return s.length > 18 ? s.slice(0, 10) + '…' + s.slice(-8) : s; };
+
+function toast(msg) { const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._t); t._t=setTimeout(()=>t.style.display='none',3000); }
+
+/* in-app confirm — no browser dialogs, works in embedded webviews */
+function askConfirm(title, text) {
+  return new Promise(resolve => {
+    $('confirmTitle').textContent = title || 'Confirm';
+    $('confirmText').textContent = text || '';
+    $('confirmModal').classList.add('open');
+    const done = v => {
+      $('confirmModal').classList.remove('open');
+      $('confirmYes').onclick = null; $('confirmNo').onclick = null; $('confirmX').onclick = null;
+      resolve(v);
+    };
+    $('confirmYes').onclick = () => done(true);
+    $('confirmNo').onclick = () => done(false);
+    $('confirmX').onclick = () => done(false);
+  });
+}
+
+/* persisted theme */
+function applyTheme() {
+  const t = localStorage.getItem('px_theme') || 'dark';
+  document.body.classList.toggle('light', t === 'light');
+  const b = $('themeBtn'); if (b) b.textContent = t === 'light' ? '☾' : '◐';
+}
+function toggleTheme() {
+  const next = document.body.classList.contains('light') ? 'dark' : 'light';
+  localStorage.setItem('px_theme', next); applyTheme();
+}
+
+/* loading placeholders */
+function skeletonRows(table, cols, rows = 4) {
+  if (!table) return;
+  table.innerHTML = Array.from({length: rows}, () =>
+    '<tr>' + Array.from({length: cols}, () => '<td><span class="skeleton" style="width:' +
+    (45 + Math.floor(Math.random()*45)) + '%"></span></td>').join('') + '</tr>').join('');
+}
+
+async function api(path, opts = {}) {
+  opts.headers = Object.assign({'Content-Type':'application/json','Authorization':'Bearer ' + token}, opts.headers || {});
+  const r = await fetch(path, opts);
+  if (r.status === 401 || r.status === 403) { logout(); throw new Error('Session expired'); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Request failed');
+  return d;
+}
+
+async function login() {
+  const username=$('u').value.trim(), password=$('p').value;
+  $('loginErr').textContent='';
+  for (const endpoint of ['/api/admin/login','/api/auth/login']) {
+    try {
+      const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+      const d=await r.json(); if(!r.ok) continue;
+      if(!d.token) continue;
+      token=d.token; localStorage.setItem('px_token', token);
+      await boot(); return;
+    } catch(e) {}
+  }
+  $('loginErr').textContent='Invalid username or password';
+}
+function logout(){ token=''; localStorage.removeItem('px_token'); localStorage.removeItem('fb_token'); $('appView').style.display='none'; $('loginView').style.display='flex'; }
+
+async function boot() {
+  $('loginView').style.display='none'; $('appView').style.display='flex';
+  applyTheme();
+  skeletonRows($('keysBody'), 8, 4); skeletonRows($('sigBody'), 6, 4);
+  skeletonRows($('auditBody'), 6, 4);
+  try {
+    const d=await api('/api/admin/bootstrap'); const s=d.stats||{};
+    $('sKeys').textContent=s.totalKeys??0; $('sActive').textContent=s.activeKeys??0; $('sDevices').textContent=s.totalDevices??0;
+    keysCache=d.keys||[]; renderKeys();
+  } catch(e){ toast(e.message); }
+  await Promise.allSettled([loadSettings(), loadSignatures(), loadAudit()]);
+}
+
+let settingsCache={}, gameOffsetsCache=[];
+async function loadSettings(){
+  try{
+    settingsCache=await api('/api/admin/settings');
+    $('setAnPkg').value=settingsCache.anogs_target_package||''; $('setOffsets').value=settingsCache.anogs_ret_offsets||'';
+    const en=settingsCache.license_keys_enabled!==false;
+    $('masterKeyToggle').textContent=en?'ON':'OFF'; $('masterKeyToggle').className=en?'btn':'btn sec';
+    $('masterKeyHint').textContent=en?'All active keys are working.':'LICENSE SYSTEM OFF — no key works.';
+    $('sigGlobalMode').value=settingsCache.signature_mode||'auto';
+    $('sigGlobalHashes').value=settingsCache.signature_sha256||'';
+  }catch(e){}
+  try{ gameOffsetsCache=await api('/api/admin/game-offsets'); renderGameOffsets(); }catch(e){}
+}
+function renderGameOffsets(){
+  const body=$('gameOffsetsBody'); if(!body) return;
+  if(!gameOffsetsCache.length){ body.innerHTML='<tr><td colspan="6" style="opacity:.6">No per-game offsets yet.</td></tr>'; return; }
+  body.innerHTML=gameOffsetsCache.map(g=>`<tr><td><code>${esc(g.game_pkg)}</code></td><td>${esc(g.version_tag||'default')}</td><td>${esc(g.build_id||'-')}</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis"><code>${esc(g.offsets||'-')}</code></td><td><button class="btn sm ${g.enabled?'':'sec'}" data-go-toggle="${g.id}" data-enabled="${g.enabled?'0':'1'}">${g.enabled?'ON':'OFF'}</button></td><td><button class="btn sm sec" data-go-del="${g.id}">Delete</button></td></tr>`).join('');
+  body.querySelectorAll('[data-go-toggle]').forEach(b=>b.onclick=async()=>{try{await api('/api/admin/game-offsets/toggle',{method:'POST',body:JSON.stringify({id:+b.dataset.goToggle,enabled:b.dataset.enabled==='1'})});toast('Toggled');await loadSettings();}catch(e){toast(e.message);}});
+  body.querySelectorAll('[data-go-del]').forEach(b=>b.onclick=async()=>{if(!await askConfirm('Delete offset','Delete this offset set?'))return;try{await api('/api/admin/game-offsets/'+b.dataset.goDel,{method:'DELETE'});toast('Deleted');await loadSettings();}catch(e){toast(e.message);}});
+}
+async function saveGameOffsetUI(){
+  const payload={game_pkg:$('goPkg').value.trim(),version_tag:$('goVer').value.trim()||'default',build_id:$('goBuild').value.trim(),offsets:$('goOffsets').value.trim(),enabled:true};
+  if(!payload.game_pkg){toast('Game package required');return;}
+  try{await api('/api/admin/game-offsets',{method:'POST',body:JSON.stringify(payload)});toast('Saved');$('goPkg').value='';$('goVer').value='';$('goBuild').value='';$('goOffsets').value='';await loadSettings();}catch(e){toast(e.message);}
+}
+async function saveSettingsUI(){
+  try{await api('/api/admin/settings',{method:'POST',body:JSON.stringify({...settingsCache,anogs_target_package:$('setAnPkg').value.trim(),anogs_ret_offsets:$('setOffsets').value.trim()})});toast('Settings saved');await loadSettings();}catch(e){toast(e.message);}
+}
+
+/* ---------- signature pinning UI ---------- */
+async function loadSignatures(){
+  try{
+    sigCache=await api('/api/admin/signatures');
+    renderSignatures();
+    $('sSig').textContent=(sigCache.keys||[]).filter(k=>(k.signature_mode||'any')!=='any').length;
+  }catch(e){}
+}
+function modeBadge(m){ m=(m||'any').toLowerCase(); return m==='auto'?'<span class="badge">Auto-bind</span>':m==='custom'?'<span class="badge info">Custom</span>':'<span class="badge off">Any</span>'; }
+function renderSignatures(){
+  const body=$('sigBody'); if(!body) return;
+  const q=($('sigSearch')?.value||'').toLowerCase().trim();
+  const keys=(sigCache.keys||[]).filter(k=>!q||String(k.user_key).toLowerCase().includes(q)||String(k.signature_sha256||'').toLowerCase().includes(q)||String(k.signature_last_seen||'').toLowerCase().includes(q));
+  $('sigCount').textContent=keys.length+' keys';
+  if(!keys.length){body.innerHTML='<tr><td colspan="5">No keys yet</td></tr>';return;}
+  body.innerHTML=keys.map(k=>{
+    const list=String(k.signature_sha256||'').split(/[\s,;|]+/).filter(Boolean);
+    const hashes=list.length?list.map(h=>`<span class="chip" title="${esc(h)}">${esc(shortHash(h))}</span>`).join(''):'<span class="sub">—</span>';
+    return `<tr><td><span class="key-pill">${esc(k.user_key)}</span></td><td>${modeBadge(k.signature_mode)}</td><td>${hashes}</td><td class="shash">${esc(shortHash(k.signature_last_seen))}</td><td><div class="acts"><button class="act info" onclick="openSig(${k.id})">Configure</button><button class="act" onclick="copyText('${esc(k.signature_sha256||'')}')">Copy Hash</button></div></td></tr>`;
+  }).join('');
+}
+function openSig(id){
+  const k=(sigCache.keys||[]).find(x=>x.id===id); if(!k) return;
+  $('sigModalKey').textContent=k.user_key;
+  $('smMode').value=(k.signature_mode||'any').toLowerCase();
+  $('smHashes').value=String(k.signature_sha256||'').split(',').filter(Boolean).join(', ');
+  $('smLastSeen').textContent=k.signature_bound_at?('Bound '+new Date(k.signature_bound_at).toLocaleString()+' · last seen '+String(k.signature_last_seen||'')):'Never bound — auto mode will pin the next genuine connect.';
+  $('sigModal').dataset.id=id; $('sigModal').classList.add('open');
+}
+async function saveSig(){
+  const id=+$('sigModal').dataset.id;
+  const mode=$('smMode').value;
+  const hashes=$('smHashes').value.split(/[\s,;|]+/).filter(Boolean);
+  if(mode==='custom'&&!hashes.length){toast('Custom mode needs at least one SHA-256');return;}
+  try{
+    await api('/api/admin/signatures/set',{method:'POST',body:JSON.stringify({id,signature_mode:mode,signature_sha256:hashes.join(',')})});
+    $('sigModal').classList.remove('open');toast('Signature policy saved');await loadSignatures();await boot();
+  }catch(e){toast(e.message);}
+}
+async function bindSig(){
+  const id=+$('sigModal').dataset.id;
+  const sha=($('smHashes').value.match(/[a-fA-F0-9]{64}/)||[])[0];
+  if(!sha){toast('Enter a 64-char SHA-256 first');return;}
+  try{await api('/api/admin/signatures/bind',{method:'POST',body:JSON.stringify({id,signature_sha256:sha})});toast('Signature pinned');await loadSignatures();await boot();$('sigModal').classList.remove('open');}catch(e){toast(e.message);}
+}
+async function saveSigGlobal(){
+  try{await api('/api/admin/settings',{method:'POST',body:JSON.stringify({...settingsCache,signature_mode:$('sigGlobalMode').value,signature_sha256:$('sigGlobalHashes').value.trim()})});toast('Global signature policy saved');await loadSettings();}catch(e){toast(e.message);}
+}
+async function copyText(v){ if(!v){toast('Nothing to copy');return;} try{await navigator.clipboard.writeText(v);toast('Copied');}catch(e){toast(v);} }
+
+/* ---------- audit ---------- */
+async function loadAudit(){
+  try{const d=await api('/api/admin/signature/audit');renderAudit(d.audit||[]);}catch(e){}
+}
+function renderAudit(rows){
+  const b=$('auditBody'); if(!b) return;
+  if(!rows.length){b.innerHTML='<tr><td colspan="6">No attestations yet.</td></tr>';return;}
+  b.innerHTML=rows.slice(0,100).map(r=>`<tr><td>${new Date(r.created_at).toLocaleString()}</td><td>${esc(r.user_key||'—')}</td><td class="shash">${esc(shortHash(r.device_id))}</td><td class="shash">${esc(shortHash(r.signature_sha256))}</td><td><span class="badge ${r.verdict==='REJECTED'?'off':r.verdict==='MISSING'?'warn':''}">${esc(r.verdict)}</span></td><td class="sub">${esc(r.detail||'')}</td></tr>`).join('');
+}
+/* ---------- keys (legacy functionality preserved) ---------- */
+function keyPackages(k){
+  const list=[]; try{const a=JSON.parse(k.bound_packages||'[]');if(Array.isArray(a))list.push(...a);}catch(e){}
+  try{const c=JSON.parse(k.package_configs||'[]');if(Array.isArray(c))c.forEach(s=>{const n=s.game_pkg||s.package_name;if(n&&n!=='any')list.push(n);});}catch(e){}
+  const u=[...new Set(list.filter(Boolean))];
+  return u.length?`<span class="pkg-cell" title="${esc(u.join(', '))}">${esc(u.join(', '))}</span>`:'<span style="color:var(--muted);font-size:11px">Any package</span>';
+}
+function row(k,full){
+  const tag=esc(k.product_tag||'FB');
+  const status=k.status==='active'?'<span class="badge">Active</span>':'<span class="badge off">Paused</span>';
+  const created=new Date(k.created_at).toLocaleDateString();
+  const base=`<td><span class="key-pill">${esc(k.user_key)}</span></td><td><span class="tag">${tag}</span></td><td>${k.duration_days}d</td>`;
+  if(!full) return `<tr>${base}<td>${keyPackages(k)}</td>${status}<td class="col-created">${created}</td></tr>`;
+  const blocked=k.status!=='active';
+  return `<tr>${base}<td>${keyPackages(k)}</td><td class="col-slots">${k.max_loaders===0?'Unlimited':k.max_loaders}</td>${status}<td class="col-created">${created}</td><td><div class="acts"><button class="act" onclick="copyText('${esc(k.user_key)}')">Copy</button><button class="act ${blocked?'':'warn'}" onclick="toggleKey(${k.id})">${blocked?'Unblock':'Block'}</button><button class="act" onclick="editKey(${k.id})">Edit</button><button class="act info" onclick="openSig(${k.id})">Signature</button><button class="act danger" onclick="deleteKey(${k.id})">Delete</button></div></td></tr>`;
+}
+function renderKeys(){
+  const q=($('search')?.value||'').toLowerCase().trim();
+  const f=keysCache.filter(k=>!q||String(k.user_key).toLowerCase().includes(q)||String(k.product_tag||'').toLowerCase().includes(q)||String(k.bound_packages||'').toLowerCase().includes(q));
+  if($('keysCount'))$('keysCount').textContent=f.length+' keys';
+  if($('genCount'))$('genCount').textContent=f.length+' keys';
+  const empty='<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">No keys found</td></tr>';
+  if($('keysBody'))$('keysBody').innerHTML=f.length?f.map(k=>row(k,true)).join(''):empty;
+  if($('genBody'))$('genBody').innerHTML=f.length?f.map(k=>row(k,true)).join(''):empty;
+  if($('recentBody'))$('recentBody').innerHTML=keysCache.length?keysCache.slice(0,5).map(k=>row(k,false)).join(''):'<tr><td colspan="6" style="text-align:center;color:var(--muted)">No keys yet</td></tr>';
+}
+async function toggleKey(id){try{await api('/api/admin/keys/toggle-ban',{method:'POST',body:JSON.stringify({id})});toast('Status updated');await boot();}catch(e){toast(e.message);}}
+function editKey(id){
+  const k=keysCache.find(x=>x.id===id); if(!k)return;
+  let pkgs=[];try{const a=JSON.parse(k.bound_packages||'[]');if(Array.isArray(a))pkgs=a;}catch(e){}
+  $('eKey').value=k.user_key;$('eDur').value=k.duration_days||30;$('eSlots').value=k.max_loaders||0;$('ePkg').value=pkgs.join(', ');$('eNote').value=k.note||'';
+  $('editModal').classList.add('open');
+}
+async function saveEdit(){
+  const k=keysCache.find(x=>x.user_key===$('eKey').value);if(!k)return;
+  try{await api('/api/admin/keys/'+k.id+'/edit',{method:'POST',body:JSON.stringify({duration_days:parseInt($('eDur').value,10)||30,max_loaders:parseInt($('eSlots').value,10)||0,note:$('eNote').value.trim(),bound_packages:$('ePkg').value.split(',').map(x=>x.trim()).filter(Boolean)})});$('editModal').classList.remove('open');toast('Key updated');await boot();}catch(e){toast(e.message);}
+}
+async function deleteKey(id){if(!await askConfirm('Delete key','Delete this key permanently? This cannot be undone.'))return;try{await api('/api/admin/keys/'+id,{method:'DELETE'});toast('Key deleted');await boot();}catch(e){toast(e.message);}}
+
+function onDur(){$('mDurCustom').classList.toggle('hidden',$('mDur').value!=='custom');}
+function setMode(m){keyMode=m;$('modeRandom').className=m==='random'?'btn':'btn sec';$('modeCustom').className=m==='custom'?'btn':'btn sec';$('mCustom').classList.toggle('hidden',m!=='custom');$('modeHint').textContent=m==='random'?'A random key will be generated.':'Enter a unique custom key.';}
+const GAME_PACKAGES=['com.pubg.imobile','com.krafton.bgmilite','com.tencent.ig','com.pubg.krmobile','com.vng.pubgmobile','com.rekoo.pubgm'];
+function buildGamePkgList(){
+  const box=$('gamePkgList');if(!box||box.dataset.built)return;
+  box.innerHTML=GAME_PACKAGES.map((g,i)=>`<label class="check" style="padding:7px 4px"><input type="checkbox" class="game-pkg-cb" value="${esc(g)}"/><span>${esc(g)}</span>${i<2?'<span style="font-size:10px;opacity:.6;margin-left:auto">TOP</span>':''}</label>`).join('');
+  box.querySelectorAll('.game-pkg-cb').forEach(cb=>cb.addEventListener('change',updateGamePkgSelection));box.dataset.built='1';
+}
+function selectedGamePkgs(){return Array.from(document.querySelectorAll('.game-pkg-cb:checked')).map(cb=>cb.value);}
+function updateGamePkgSelection(){
+  const s=selectedGamePkgs();$('gamePkgBtnText').textContent=s.length?s.join(', '):'Select games…';
+  $('gamePkgSelHint').textContent=s.length?'Selected: '+s.join(', '):'Jo games tick karoge, key unhi par chalegi.';
+}
+function openGen(){
+  $('genModal').classList.add('open');setMode('random');$('mDur').value='30';onDur();$('mTag').value='FB';$('mPkg').value='';$('mLock').checked=false;
+  $('mSigMode').value='auto';$('mSigHashes').value='';buildGamePkgList();document.querySelectorAll('.game-pkg-cb').forEach(cb=>cb.checked=false);
+  $('gamePkgList').style.display='none';$('gamePkgBtn').setAttribute('aria-expanded','false');$('gamePkgCaret').textContent='▾';updateGamePkgSelection();
+}
+function closeGen(){$('genModal').classList.remove('open');}
+async function generate(){
+  const dur=$('mDur').value==='custom'?(parseInt($('mDurCustom').value,10)||30):parseInt($('mDur').value,10)||30;
+  const pkgList=$('mPkg').value.split(',').map(x=>x.trim()).filter(Boolean),gameList=selectedGamePkgs();
+  const allBound=[...pkgList,...gameList].filter((v,i,a)=>a.indexOf(v)===i);
+  const sigHashes=$('mSigHashes').value.split(/[\s,;|]+/).filter(Boolean);
+  const payload={account_type:'own',custom_key:keyMode==='custom'?$('mCustom').value.trim().toUpperCase():'',duration_days:dur,max_loaders:parseInt($('mSlots').value,10)||1,product_tag:$('mTag').value,package_name:pkgList[0]||gameList[0]||'',package_lock:$('mLock').checked||gameList.length>0,bound_packages:allBound,package_configs:gameList.map(g=>({game_pkg:g,package_name:g,is_active:true})),note:$('mNote').value.trim(),signature_mode:$('mSigMode').value,signature_sha256:sigHashes.join(',')};
+  const btn=$('submitGen');btn.disabled=true;
+  try{const res=await api('/api/admin/keys/create',{method:'POST',body:JSON.stringify(payload)});closeGen();const k=(res.keys||[])[0]||'';$('successBody').innerHTML=`<p style="color:var(--muted);font-size:13px;margin-bottom:10px">Key ready. Signature mode: <b>${esc(payload.signature_mode)}</b>.</p><div class="key-pill" style="font-size:16px;display:block;padding:14px">${esc(k)}</div><button class="btn sec sm" style="margin-top:10px" onclick="copyText('${esc(k)}')">Copy Key</button>`;$('successModal').classList.add('open');toast('Key generated');await boot();}catch(e){toast(e.message);}finally{btn.disabled=false;}
+}
+
+document.addEventListener('click',e=>{
+  const gen=e.target.closest('[data-generate]');if(gen){openGen();return;}
+  const tab=e.target.closest('.nav button');
+  if(tab){
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b===tab));
+    $('crumb').textContent=tab.textContent.trim();
+    document.querySelectorAll('[data-pane]').forEach(p=>p.classList.toggle('hidden',p.dataset.pane!==tab.dataset.tab));
+    const t=tab.dataset.tab;
+    if(t==='settings')loadSettings();if(t==='signatures')loadSignatures();if(t==='audit')loadAudit();
+    if(t==='generate')openGen();
+    $('sidebar').classList.remove('open');
+  }
+});
+$('loginBtn').addEventListener('click',login);
+$('togglePw').addEventListener('click',()=>{const i=$('p'),show=i.type==='password';i.type=show?'text':'password';$('pwIconEye').style.display=show?'none':'block';$('pwIconSlash').style.display=show?'block':'none';});
+['u','p'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')login();}));
+$('logoutBtn').addEventListener('click',logout);$('menuBtn').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
+$('search').addEventListener('input',renderKeys);$('genOpenBtn').addEventListener('click',openGen);
+$('masterKeyToggle').addEventListener('click',async()=>{const next=settingsCache.license_keys_enabled===false;if(!await askConfirm(next?'Enable all keys?':'Disable all keys?',next?'Every active key will work again.':'NO key will work until you turn this back ON.'))return;try{await api('/api/admin/settings',{method:'POST',body:JSON.stringify({...settingsCache,license_keys_enabled:next})});toast(next?'All keys ENABLED':'All keys DISABLED');await loadSettings();}catch(e){toast(e.message);}});
+$('gamePkgBtn').addEventListener('click',()=>{const l=$('gamePkgList'),o=l.style.display==='none';l.style.display=o?'block':'none';$('gamePkgBtn').setAttribute('aria-expanded',o?'true':'false');$('gamePkgCaret').textContent=o?'▴':'▾';});
+$('closeEdit').addEventListener('click',()=>$('editModal').classList.remove('open'));$('cancelEdit').addEventListener('click',()=>$('editModal').classList.remove('open'));$('saveEdit').addEventListener('click',saveEdit);
+$('saveSettingsBtn').addEventListener('click',saveSettingsUI);$('goSaveBtn').addEventListener('click',saveGameOffsetUI);
+$('modeRandom').addEventListener('click',()=>setMode('random'));$('modeCustom').addEventListener('click',()=>setMode('custom'));
+$('closeGen').addEventListener('click',closeGen);$('cancelGen').addEventListener('click',closeGen);$('submitGen').addEventListener('click',generate);
+$('closeSuccess').addEventListener('click',()=>$('successModal').classList.remove('open'));$('doneSuccess').addEventListener('click',()=>$('successModal').classList.remove('open'));
+
+// Navbar quick actions + security panes
+$('quickSigBtn').addEventListener('click',()=>{document.querySelector('[data-tab="signatures"]').click();});
+$('postureSigBtn').addEventListener('click',()=>document.querySelector('[data-tab="signatures"]').click());
+$('refreshSigBtn').addEventListener('click',loadSignatures);$('refreshAuditBtn').addEventListener('click',loadAudit);
+$('saveSigBtn').addEventListener('click',saveSig);$('smBindBtn').addEventListener('click',bindSig);$('cancelSig').addEventListener('click',()=>$('sigModal').classList.remove('open'));$('closeSig').addEventListener('click',()=>$('sigModal').classList.remove('open'));
+$('saveSigGlobalBtn').addEventListener('click',saveSigGlobal);
+
+/* polish bindings */
+$('themeBtn').addEventListener('click',toggleTheme);
+$('sigSearch').addEventListener('input',renderSignatures);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));return;}
+  const tag=(e.target?.tagName||'').toLowerCase();
+  if(tag==='input'||tag==='textarea'||tag==='select')return;
+  if(e.key==='/'){e.preventDefault();const pane=document.querySelector('[data-pane]:not(.hidden)');const s=pane?.querySelector('input.search')||$('search');if(s){s.focus();s.scrollIntoView({block:'center'});}}
+  if(e.key==='t'||e.key==='T')toggleTheme();
+});
+document.querySelectorAll('[data-pane]').forEach(p=>p.classList.add('pane-in'));
+if(token)boot().catch(()=>logout());
+</script>
+</body>
+</html>
